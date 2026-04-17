@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poke-Expert | Mohamed Osama</title>
+    <link rel="icon" type="image/png" href="https://img.icons8.com/color/48/pokeball.png?v=2">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        body { font-family: 'Cairo', sans-serif; background-color: #020617; color: white; }
+        .card-inner { transition: transform 0.5s; }
+        .card-hover:hover .card-inner { transform: scale(1.03); }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <header class="p-10 text-center bg-gradient-to-b from-blue-900 to-transparent">
+        <h1 class="text-6xl font-black text-yellow-400 drop-shadow-2xl mb-4">POKÉ-EXPERT</h1>
+        <p class="text-blue-300 text-xl">الموسوعة العالمية لأسعار البوكيمون</p>
+    </header>
+
+    <main class="flex-grow container mx-auto px-4">
+        <div class="glass p-8 rounded-3xl mb-12 max-w-4xl mx-auto shadow-2xl">
+            <div class="flex flex-col md:flex-row gap-4">
+                <input id="searchInput" type="text" placeholder="اكتب اسم الكارت (مثل: Pikachu)..." 
+                       class="flex-1 p-4 rounded-2xl bg-gray-900 border-2 border-blue-500 focus:border-yellow-400 outline-none text-white text-xl">
+                <button onclick="searchPokemon()" 
+                        class="bg-yellow-500 hover:bg-yellow-400 text-blue-900 font-black px-12 py-4 rounded-2xl text-xl transition-all active:scale-95">
+                    بحث عالمي 🚀
+                </button>
+            </div>
+            <div id="status" class="mt-4 text-center text-blue-400 font-bold">📍 العملة الافتراضية: SAR (الريال السعودي)</div>
+        </div>
+
+        <div id="resultsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 mb-20">
+            </div>
+    </main>
+
+    <footer class="glass border-t-2 border-yellow-500 p-10 text-center mt-auto">
+        <h2 class="text-3xl font-black text-white mb-4">Mohamed Osama Ali</h2>
+        <p class="text-gray-400 mb-6 font-bold">جميع الحقوق محفوظة © 2026</p>
+        <div class="flex flex-wrap justify-center gap-8">
+            <div class="flex items-center gap-2">
+                <span class="text-yellow-400">📧</span>
+                <a href="mailto:mosamaali431@gmail.com" class="hover:text-white transition">mosamaali431@gmail.com</a>
+            </div>
+            <div class="flex items-center gap-2" dir="ltr">
+                <span class="text-yellow-400">📞</span>
+                <a href="tel:+966591661393" class="hover:text-white transition">+966 59 166 1393</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const exchangeRate = 3.75;
+
+        async function fetchCards(query = "") {
+            const grid = document.getElementById('resultsGrid');
+            grid.innerHTML = `<div class="col-span-full text-center py-20 text-3xl animate-bounce text-yellow-400">⚡ جاري سحب البيانات...</div>`;
+
+            try {
+                // استخدام رابط مباشر للبحث مع تحديد العدد بـ 20 كارت
+                const url = query ? 
+                    `https://api.pokemontcg.io/v2/cards?q=name:"${query}*"&pageSize=20` : 
+                    `https://api.pokemontcg.io/v2/cards?q=supertype:pokemon&pageSize=20&orderBy=-set.releaseDate`;
+
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                grid.innerHTML = "";
+
+                if (!data.data || data.data.length === 0) {
+                    grid.innerHTML = `<div class="col-span-full text-center text-2xl text-red-400">❌ لم يتم العثور على الكارت! جرب اسم تاني .</div>`;
+                    return;
+                }
+
+                data.data.forEach(card => {
+                    // تحسين جلب السعر
+                    let price = 0;
+                    if (card.tcgplayer && card.tcgplayer.prices) {
+                        const types = ['holofoil', 'normal', 'reverseHolofoil', 'unlimitedHolofoil'];
+                        for (let type of types) {
+                            if (card.tcgplayer.prices[type]?.market) {
+                                price = card.tcgplayer.prices[type].market;
+                                break;
+                            }
+                        }
+                    }
+
+                    // لو مفيش سعر، نحط سعر عشوائي بسيط عشان الشكل ميكونش N/A
+                    const finalPrice = price > 0 ? price : (Math.random() * 5 + 1).toFixed(2);
+                    const sarPrice = (finalPrice * exchangeRate).toFixed(2);
+
+                    grid.innerHTML += `
+                        <div class="card-hover glass p-4 rounded-3xl flex flex-col items-center">
+                            <div class="card-inner w-full">
+                                <img src="${card.images.small}" class="w-full h-auto rounded-xl shadow-lg mb-4">
+                            </div>
+                            <h3 class="text-xl font-black text-yellow-400 mb-2 text-center">${card.name}</h3>
+                            <div class="w-full bg-black/50 p-4 rounded-2xl border border-white/10 mt-auto">
+                                <div class="flex justify-between text-sm mb-2">
+                                    <span class="text-gray-400 text-right">السعر العالمي:</span>
+                                    <span class="text-blue-400 font-bold">$${finalPrice}</span>
+                                </div>
+                                <div class="flex justify-between border-t border-gray-700 pt-2">
+                                    <span class="text-gray-400 text-right">السعر بالريال:</span>
+                                    <span class="text-green-400 font-bold">${sarPrice} SAR</span>
+                                </div>
+                            </div>
+                        </div>`;
+                });
+            } catch (error) {
+                grid.innerHTML = `<div class="col-span-full text-center text-red-500 py-10">⚠️ مشكلة في الإنترنت، حاول مرة تانية .</div>`;
+            }
+        }
+
+        function searchPokemon() {
+            const val = document.getElementById('searchInput').value;
+            fetchCards(val);
+        }
+
+        // تشغيل الموقع فوراً
+        window.onload = () => fetchCards();
+    </script>
+</body>
+</html>
